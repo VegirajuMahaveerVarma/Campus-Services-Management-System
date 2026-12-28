@@ -8,4 +8,5 @@ export const events={list:()=>api.get('/events'),create:(d:any)=>api.post('/admi
 export const notices={list:()=>api.get('/notices'),create:(d:any)=>api.post('/admin/notices',d),update:(id:number,d:any)=>api.put(`/admin/notices/${id}`,d),remove:(id:number)=>api.delete(`/admin/notices/${id}`)};
 export const notifications={list:()=>api.get('/notifications'),unreadCount:()=>api.get('/notifications/unread-count'),markRead:(id:number)=>api.put(`/notifications/${id}/read`),markAllRead:()=>api.put('/notifications/read-all')};
 export const analytics={summary:()=>api.get('/admin/analytics')};
+export const serviceRequests={mine:()=>api.get('/service-requests/my'),create:(data:{serviceType:string;details:string})=>api.post('/service-requests',data),all:()=>api.get('/admin/service-requests'),updateStatus:(id:number,data:{status:string;adminRemarks:string})=>api.put(`/admin/service-requests/${id}/status`,data)};
 export default api;
