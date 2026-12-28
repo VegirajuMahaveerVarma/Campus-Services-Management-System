@@ -187,11 +187,213 @@ function Events(){
   </>;
 }
 
-function Notices(){const admin=r()==='ADMIN';const [items,setItems]=useState<Notice[]>([]);const [editing,setEditing]=useState<number|null>(null);const [form,setForm]=useState<Notice>({title:'',content:'',category:''});const load=()=>notices.list().then(x=>setItems(x.data));useEffect(()=>{void load()},[]);const submit=async(e:FormEvent)=>{e.preventDefault();if(editing)await notices.update(editing,form);else await notices.create(form);setEditing(null);setForm({title:'',content:'',category:''});load()};return <><Intro title="Notices" text="Official announcements and important campus updates."/>{admin&&<form className="panel form-grid create-panel" onSubmit={submit}><div className="form-heading"><span className="eyebrow">Communication</span><h3>{editing?'Edit notice':'Publish a notice'}</h3></div><label>Title<input required maxLength={160} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Category<input maxLength={60} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label><label className="full">Content<textarea required maxLength={5000} value={form.content} onChange={e=>setForm({...form,content:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setEditing(null);setForm({title:'',content:'',category:''})}}>Clear</button><button className="primary">{editing?'Save changes':'Publish notice'}</button></div></form>}<div className="list">{items.map(x=><article className="panel item notice-item" key={x.id}><div className="notice-mark">!</div><div className="item-main"><div className="item-top"><span className="badge">{x.category||'NOTICE'}</span><small>{date(x.publishedAt)}</small></div><h3>{x.title}</h3><p>{x.content}</p></div>{admin&&<div className="form-actions"><button className="secondary" onClick={()=>{setEditing(x.id!);setForm(x)}}>Edit</button><button className="danger" onClick={async()=>{if(confirm('Delete this notice?')){await notices.remove(x.id!);load()}}}>Delete</button></div>}</article>)}</div></>}
+function Notices(){
+  const admin=r()==='ADMIN';
+  const [items,setItems]=useState<Notice[]>([]);
+  const [editing,setEditing]=useState<number|null>(null);
+  const [form,setForm]=useState<Notice>({title:'',content:'',category:''});
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
 
-function Notifications(){const [items,setItems]=useState<Note[]>([]);const [msg,setMsg]=useState('');const load=()=>notifications.list().then(x=>setItems(x.data)).catch(()=>setMsg('Could not load notifications.'));useEffect(()=>{void load()},[]);return <><Intro title="Notifications" text="Stay up to date with complaint and campus activity."/>{items.some(x=>!x.read)&&<button className="primary" onClick={async()=>{await notifications.markAllRead();load()}}>Mark all as read</button>}{msg&&<div className="error page-error">{msg}</div>}<div className="list" style={{marginTop:16}}>{items.map(n=><article className="panel item" key={n.id} style={{opacity:n.read?.7:1}}><div className="item-main"><div className="item-top"><span className="badge">{n.type.replaceAll('_',' ')}</span><small>{date(n.createdAt)}</small></div><h3>{n.title}{!n.read&&' •'}</h3><p>{n.message}</p></div>{!n.read&&<button className="secondary" onClick={async()=>{await notifications.markRead(n.id);load()}}>Mark read</button>}</article>)}{!items.length&&<div className="empty">You're all caught up.</div>}</div></>}
+  const load=async()=>{
+    try{
+      const response=await notices.list();
+      setItems(response.data);
+      setError('');
+    }catch(err:any){
+      setError(err.response?.data?.message||'Notices could not be loaded. Please try again.');
+    }
+  };
+  useEffect(()=>{void load()},[]);
 
-function Profile(){const [s,setS]=useState<Student|null>(null);const [editing,setEditing]=useState(false);const load=()=>students.profile().then(x=>setS(x.data));useEffect(()=>{void load()},[]);if(!s)return <div className="empty">Loading profile…</div>;return <><Intro title="Profile" text="Keep your student information accurate."/><section className="panel profile"><div className="profile-head"><div className="avatar">{initials(s.fullName)}</div><div><span className="eyebrow">Student profile</span><h2>{s.fullName}</h2><p>{s.rollNumber} · {s.department||'Department not set'}</p></div></div>{editing?<form className="form-grid" onSubmit={async e=>{e.preventDefault();await students.update(s);setEditing(false);load()}}><label>Full name<input required maxLength={120} value={s.fullName} onChange={e=>setS({...s,fullName:e.target.value})}/></label><label>Department<input maxLength={100} value={s.department||''} onChange={e=>setS({...s,department:e.target.value})}/></label><label>Year<input maxLength={30} value={s.year||''} onChange={e=>setS({...s,year:e.target.value})}/></label><label>Phone<input maxLength={20} value={s.phone||''} onChange={e=>setS({...s,phone:e.target.value})}/></label><button className="primary">Save profile</button></form>:<><dl><dt>Email</dt><dd>{s.user?.email||localStorage.getItem('campus_email')}</dd><dt>Roll number</dt><dd>{s.rollNumber}</dd><dt>Department</dt><dd>{s.department||'—'}</dd><dt>Year</dt><dd>{s.year||'—'}</dd><dt>Phone</dt><dd>{s.phone||'—'}</dd></dl><button className="primary" onClick={()=>setEditing(true)}>Edit profile</button></>}</section></>}
+  const clearForm=()=>{
+    setEditing(null);
+    setForm({title:'',content:'',category:''});
+  };
+
+  const submit=async(e:FormEvent)=>{
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try{
+      if(editing!==null) await notices.update(editing,form);
+      else await notices.create(form);
+      setMessage(editing!==null?'Notice updated.':'Notice published.');
+      clearForm();
+      await load();
+    }catch(err:any){
+      setError(err.response?.data?.message||'The notice could not be saved.');
+    }finally{
+      setBusy(false);
+    }
+  };
+
+  const remove=async(id:number)=>{
+    if(!window.confirm('Delete this notice?')) return;
+    setError('');
+    setMessage('');
+    try{
+      await notices.remove(id);
+      setMessage('Notice deleted.');
+      await load();
+    }catch(err:any){
+      setError(err.response?.data?.message||'The notice could not be deleted.');
+    }
+  };
+
+  return <>
+    <Intro title="Notices" text="Official announcements and important campus updates."/>
+    {error&&<div className="error page-error" role="alert">{error}</div>}
+    {message&&<div className="success page-error" role="status">{message}</div>}
+    {admin&&<form className="panel form-grid create-panel" onSubmit={submit}>
+      <div className="form-heading"><span className="eyebrow">Communication</span><h3>{editing!==null?'Edit notice':'Publish a notice'}</h3></div>
+      <label>Title<input required maxLength={160} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
+      <label>Category<input maxLength={60} value={form.category||''} onChange={e=>setForm({...form,category:e.target.value})}/></label>
+      <label className="full">Content<textarea required maxLength={5000} value={form.content} onChange={e=>setForm({...form,content:e.target.value})}/></label>
+      <div className="form-actions">
+        <button type="button" className="secondary" onClick={clearForm}>Clear</button>
+        <button className="primary" disabled={busy}>{busy?'Saving…':editing!==null?'Save changes':'Publish notice'}</button>
+      </div>
+    </form>}
+    <div className="list">
+      {items.map(item=><article className="panel item notice-item" key={item.id}>
+        <div className="notice-mark">!</div>
+        <div className="item-main">
+          <div className="item-top"><span className="badge">{item.category||'NOTICE'}</span><small>{date(item.publishedAt)}</small></div>
+          <h3>{item.title}</h3><p>{item.content}</p>
+        </div>
+        {admin&&<div className="form-actions">
+          <button className="secondary" type="button" onClick={()=>{setEditing(item.id!);setForm(item)}}>Edit</button>
+          <button className="danger" type="button" onClick={()=>void remove(item.id!)}>Delete</button>
+        </div>}
+      </article>)}
+      {!items.length&&!error&&<div className="empty">No notices have been published yet.</div>}
+    </div>
+  </>;
+}
+function Notifications(){
+  const [items,setItems]=useState<Note[]>([]);
+  const [msg,setMsg]=useState('');
+  const [busy,setBusy]=useState(false);
+  const load=async()=>{
+    try{
+      const response=await notifications.list();
+      setItems(response.data);
+      setMsg('');
+    }catch{
+      setMsg('Could not load notifications. Please refresh and try again.');
+    }
+  };
+  useEffect(()=>{void load()},[]);
+
+  const markRead=async(id:number)=>{
+    setBusy(true);
+    setMsg('');
+    try{await notifications.markRead(id);await load()}
+    catch{setMsg('The notification could not be updated.')}
+    finally{setBusy(false)}
+  };
+
+  const markAllRead=async()=>{
+    setBusy(true);
+    setMsg('');
+    try{await notifications.markAllRead();await load()}
+    catch{setMsg('Notifications could not be marked as read.')}
+    finally{setBusy(false)}
+  };
+
+  return <>
+    <Intro title="Notifications" text="Stay up to date with complaint and campus activity."/>
+    {msg&&<div className="error page-error" role="alert">{msg}</div>}
+    {items.some(item=>!item.read)&&<button className="primary" type="button" onClick={()=>void markAllRead()} disabled={busy}>{busy?'Updating…':'Mark all as read'}</button>}
+    <div className="list" style={{marginTop:16}}>
+      {items.map(item=><article className="panel item" key={item.id} style={{opacity:item.read?.7:1}}>
+        <div className="item-main">
+          <div className="item-top"><span className="badge">{item.type.replaceAll('_',' ')}</span><small>{date(item.createdAt)}</small></div>
+          <h3>{item.title}{!item.read&&' •'}</h3><p>{item.message}</p>
+        </div>
+        {!item.read&&<button className="secondary" type="button" onClick={()=>void markRead(item.id)} disabled={busy}>Mark read</button>}
+      </article>)}
+      {!items.length&&!msg&&<div className="empty">You're all caught up.</div>}
+    </div>
+  </>;
+}
+function Profile(){
+  const [student,setStudent]=useState<Student|null>(null);
+  const [editing,setEditing]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+
+  const load=async()=>{
+    setLoading(true);
+    try{
+      const response=await students.profile();
+      setStudent(response.data);
+      setError('');
+    }catch(err:any){
+      setError(err.response?.data?.message||'Your profile could not be loaded.');
+    }finally{
+      setLoading(false);
+    }
+  };
+  useEffect(()=>{void load()},[]);
+
+  const submit=async(event:FormEvent)=>{
+    event.preventDefault();
+    if(!student) return;
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try{
+      await students.update(student);
+      setEditing(false);
+      setMessage('Profile updated successfully.');
+      await load();
+    }catch(err:any){
+      setError(err.response?.data?.message||'Your profile could not be updated.');
+    }finally{
+      setSaving(false);
+    }
+  };
+
+  if(loading) return <div className="empty">Loading profile…</div>;
+  if(!student) return <><Intro title="Profile" text="Keep your student information accurate."/>{error&&<div className="error page-error">{error}</div>}</>;
+
+  return <>
+    <Intro title="Profile" text="Keep your student information accurate."/>
+    {error&&<div className="error page-error" role="alert">{error}</div>}
+    {message&&<div className="success page-error" role="status">{message}</div>}
+    <section className="panel profile">
+      <div className="profile-head">
+        <div className="avatar">{initials(student.fullName)}</div>
+        <div><span className="eyebrow">Student profile</span><h2>{student.fullName}</h2><p>{student.rollNumber} · {student.department||'Department not set'}</p></div>
+      </div>
+      {editing?<form className="form-grid" onSubmit={submit}>
+        <label>Full name<input required maxLength={120} value={student.fullName} onChange={e=>setStudent({...student,fullName:e.target.value})}/></label>
+        <label>Department<input maxLength={100} value={student.department||''} onChange={e=>setStudent({...student,department:e.target.value})}/></label>
+        <label>Year<input maxLength={30} value={student.year||''} onChange={e=>setStudent({...student,year:e.target.value})}/></label>
+        <label>Phone<input maxLength={20} value={student.phone||''} onChange={e=>setStudent({...student,phone:e.target.value})}/></label>
+        <div className="form-actions">
+          <button type="button" className="secondary" onClick={()=>{setEditing(false);void load()}}>Cancel</button>
+          <button className="primary" disabled={saving}>{saving?'Saving…':'Save profile'}</button>
+        </div>
+      </form>:<>
+        <dl>
+          <dt>Email</dt><dd>{student.user?.email||localStorage.getItem('campus_email')}</dd>
+          <dt>Roll number</dt><dd>{student.rollNumber}</dd>
+          <dt>Department</dt><dd>{student.department||'—'}</dd>
+          <dt>Year</dt><dd>{student.year||'—'}</dd>
+          <dt>Phone</dt><dd>{student.phone||'—'}</dd>
+        </dl>
+        <button className="primary" type="button" onClick={()=>setEditing(true)}>Edit profile</button>
+      </>}
+    </section>
+  </>;
+}
 function Students(){const [items,setItems]=useState<Student[]>([]);useEffect(()=>{students.all().then(x=>setItems(x.data))},[]);return <><Intro title="Students" text="Student directory for campus administration."/><section className="panel table"><div className="tr head"><span>Name</span><span>Roll number</span><span>Department</span><span>Year</span></div>{items.map(s=><div className="tr" key={s.id}><strong>{s.fullName}</strong><span>{s.rollNumber}</span><span>{s.department||'—'}</span><span>{s.year||'—'}</span></div>)}</section></>}
 
 export default function Phase2App(){
