@@ -2,6 +2,39 @@
 
 A full-stack web application that brings common student-facing campus services into one portal. Students can raise and track complaints, request college documents, register for campus events, view notices, and receive in-app notifications. Administrators can manage campus content and review service activity.
 
+## Application screenshots
+
+The following screenshots show the student-facing portal and a database verification example.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Login</strong><br>
+      <img src="docs/screenshots/Screenshot%202026-12-28%20184325.png" alt="Campus Services Management System login page" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <strong>Student dashboard</strong><br>
+      <img src="docs/screenshots/Screenshot%202026-12-28%20183915.png" alt="Student dashboard overview" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <strong>Complaint submission</strong><br>
+      <img src="docs/screenshots/Screenshot%202026-12-28%20183855.png" alt="Student complaint submission page" width="100%">
+    </td>
+    <td align="center">
+      <strong>Student profile</strong><br>
+      <img src="docs/screenshots/Screenshot%202026-12-28%20184007.png" alt="Student profile page" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <strong>Database verification</strong><br>
+      <img src="docs/screenshots/Screenshot%202026-12-28%20183947.png" alt="MySQL query output showing the submitted complaint record" width="100%">
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 ### Student portal
