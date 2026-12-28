@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,7 +37,7 @@ class EventRegistrationServiceTest {
         User user = User.builder().id(2L).email("student@example.com").role(Role.STUDENT).build();
         Student student = Student.builder()
                 .id(3L).user(user).fullName("Test Student").rollNumber("R123").build();
-        Event event = Event.builder().id(5L).title("Campus Tech Day").build();
+        Event event = Event.builder().id(5L).title("Campus Tech Day").eventDate(LocalDateTime.now().plusDays(5)).build();
 
         when(events.findById(5L)).thenReturn(Optional.of(event));
         when(students.findByUserEmail("student@example.com")).thenReturn(Optional.of(student));
@@ -65,7 +66,7 @@ class EventRegistrationServiceTest {
     void duplicateRegistrationIsRejected() {
         User user = User.builder().email("student@example.com").role(Role.STUDENT).build();
         Student student = Student.builder().user(user).fullName("Test Student").rollNumber("R123").build();
-        Event event = Event.builder().id(5L).title("Campus Tech Day").build();
+        Event event = Event.builder().id(5L).title("Campus Tech Day").eventDate(LocalDateTime.now().plusDays(5)).build();
 
         when(events.findById(5L)).thenReturn(Optional.of(event));
         when(students.findByUserEmail("student@example.com")).thenReturn(Optional.of(student));
@@ -80,7 +81,7 @@ class EventRegistrationServiceTest {
 
     @Test
     void missingStudentProfileIsRejected() {
-        when(events.findById(5L)).thenReturn(Optional.of(Event.builder().id(5L).title("Campus Tech Day").build()));
+        when(events.findById(5L)).thenReturn(Optional.of(Event.builder().id(5L).title("Campus Tech Day").eventDate(LocalDateTime.now().plusDays(5)).build()));
         when(students.findByUserEmail("missing@example.com")).thenReturn(Optional.empty());
 
         assertThrows(
@@ -89,4 +90,21 @@ class EventRegistrationServiceTest {
         );
         verify(registrations, never()).save(any());
     }
+    @Test
+    void registrationForPastEventIsRejected() {
+        Event event = Event.builder()
+                .id(5L)
+                .title("Past Event")
+                .eventDate(LocalDateTime.now().minusDays(1))
+                .build();
+        when(events.findById(5L)).thenReturn(Optional.of(event));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.register(5L, "student@example.com", new CreateRequest("9876543210"))
+        );
+        verify(students, never()).findByUserEmail(any());
+        verify(registrations, never()).save(any());
+    }
+
 }
