@@ -11,3 +11,27 @@
 .badge.REJECTED{background:#fff0f0;color:#b42318}
 .service-status{letter-spacing:.03em}
 @media(max-width:900px){.service-request-card{grid-template-columns:1fr}}
+
+.event-list{display:grid;gap:15px}
+.event-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:17px;align-items:start}
+.event-card-body{min-width:0}
+.event-card-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.event-card h3{font-size:21px;margin:8px 0}
+.event-admin-actions,.event-student-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px}
+.event-admin-actions .danger{margin:0}
+.registration-confirmed{display:inline-flex;align-items:center;gap:6px;font-weight:750}
+.registrations-panel{grid-column:1/-1;padding-top:18px;margin-top:18px;border-top:1px solid #edf0f5}
+.registrations-panel h4{font-size:17px;margin:4px 0 0}
+.registration-row{grid-template-columns:1.2fr 1fr 1.5fr 1fr;overflow-wrap:anywhere}
+.registration-row span,.registration-row strong{font-size:12px}
+.modal-overlay{position:fixed;inset:0;z-index:10000;background:#0f172a99;display:grid;place-items:center;padding:20px}
+.modal-card{width:min(520px,100%);background:#fff;border:1px solid #e1e6ef;border-radius:20px;padding:26px;box-shadow:0 24px 80px #0f172a30}
+.modal-header{display:flex;justify-content:space-between;gap:16px}
+.modal-header h2{font-size:24px;margin:7px 0}
+.modal-header p{color:#6b778c;font-size:13px;line-height:1.55}
+.modal-close{border:0;background:none;color:#667085;font-size:28px;align-self:flex-start;line-height:1}
+.registration-identity{display:grid;gap:4px;background:#f6f8fc;border:1px solid #e5eaf2;border-radius:12px;padding:13px;margin:18px 0}
+.registration-identity b{font-size:13px}
+.registration-identity span{font-size:11px;color:#7a8598}
+.modal-card .form-grid{margin-bottom:0}
+@media(max-width:800px){.event-card{grid-template-columns:1fr}.registration-row{grid-template-columns:1fr 1fr}.event-admin-actions{align-items:stretch}.event-admin-actions button{flex:1}}
