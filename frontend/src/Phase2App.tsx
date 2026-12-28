@@ -1,8 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { auth, students, complaints, events, notices, notifications, analytics } from './services/api';
 import type { AuthResponse, Student, Complaint, Event, Notice, Role } from './types';
+import StudentServices from './components/StudentServices';
+import AdminServiceRequests from './components/AdminServiceRequests';
 
-type Tab='overview'|'complaints'|'events'|'notices'|'notifications'|'profile'|'students';
+type Tab='overview'|'complaints'|'events'|'notices'|'notifications'|'profile'|'students'|'services'|'service-requests';
 type Note={id:number;title:string;message:string;type:string;read:boolean;createdAt:string};
 type Stats={totalStudents:number;totalComplaints:number;openComplaints:number;inProgressComplaints:number;resolvedComplaints:number;closedComplaints:number;totalEvents:number;upcomingEvents:number;totalNotices:number;resolutionRate:number;recentComplaints:{id:number;title:string;category?:string;status:string;studentName:string;createdAt:string}[]};
 const r=()=>localStorage.getItem('campus_role') as Role|null;
@@ -13,7 +15,20 @@ const initials=(v?:string)=>(v||'User').split(' ').map(x=>x[0]).slice(0,2).join(
 
 function Auth({done}:{done:()=>void}){const [mode,setMode]=useState<'login'|'register'>('login');const [f,setF]=useState<any>({});const [err,setErr]=useState('');const [busy,setBusy]=useState(false);const set=(k:string,v:string)=>setF((x:any)=>({...x,[k]:v}));const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setErr('');try{const x=mode==='login'?await auth.login({email:f.email,password:f.password}):await auth.register(f);save(x.data);done()}catch(e:any){setErr(e.response?.data?.message||'Request failed. Check your details.')}finally{setBusy(false)}};return <main className="auth"><div className="auth-shell"><section className="auth-showcase"><div className="brand large">CS<span>MS</span></div><div><span className="eyebrow">Campus Services Management</span><h1>One digital home for your campus.</h1><p>Track requests, discover events, stay updated and manage student services from a single secure portal.</p></div><div className="auth-features"><span>✓ Secure access</span><span>✓ Real-time requests</span><span>✓ Campus updates</span></div></section><section className="auth-card"><div className="auth-mobile-brand"><div className="brand">CS<span>MS</span></div></div><span className="eyebrow">{mode==='login'?'Portal login':'Registration'}</span><h2>{mode==='login'?'Welcome back':'Create your account'}</h2><p>{mode==='login'?'Sign in to access campus services.':'Register once and start using the portal.'}</p><form onSubmit={submit}><label>Email<input required type="email" value={f.email||''} onChange={e=>set('email',e.target.value)} /></label><label>Password<input required minLength={6} type="password" value={f.password||''} onChange={e=>set('password',e.target.value)} /></label>{mode==='register'&&<div className="form-grid compact"><label>Full name<input required value={f.fullName||''} onChange={e=>set('fullName',e.target.value)}/></label><label>Roll number<input required value={f.rollNumber||''} onChange={e=>set('rollNumber',e.target.value)}/></label><label>Department<input value={f.department||''} onChange={e=>set('department',e.target.value)}/></label><label>Year<input value={f.year||''} onChange={e=>set('year',e.target.value)}/></label></div>}{err&&<div className="error">{err}</div>}<button className="primary wide" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':'Create account'}</button></form><button className="link" onClick={()=>setMode(mode==='login'?'register':'login')}>{mode==='login'?'New student? Create an account':'Already registered? Sign in'}</button></section></div></main>}
 
-function Layout({tab,setTab,logout,children}:{tab:Tab;setTab:(t:Tab)=>void;logout:()=>void;children:any}){const role=r();const nav:Tab[]=['overview','complaints','events','notices','notifications','profile',...(role==='ADMIN'?['students' as Tab]:[])];return <div className="layout"><aside><div className="brand">CS<span>MS</span></div><div className="portal-label"><span className="status-dot"/>{role==='ADMIN'?'ADMIN PORTAL':'STUDENT PORTAL'}</div><nav>{nav.map(x=><button key={x} className={'nav '+(tab===x?'active':'')} onClick={()=>setTab(x)}><span className="nav-icon">{x==='overview'?'⌂':x==='complaints'?'✓':x==='events'?'◷':x==='notices'?'!':x==='notifications'?'●':x==='profile'?'○':'♙'}</span>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav><div className="sidebar-bottom"><div className="mini-user"><div className="mini-avatar">{initials(localStorage.getItem('campus_email')||'U')}</div><div><b>{role==='ADMIN'?'Administrator':'Student'}</b><small>{localStorage.getItem('campus_email')}</small></div></div><button className="nav logout" onClick={logout}>↪ Sign out</button></div></aside><section className="content"><header><div><small>Campus Services</small><h2>{tab[0].toUpperCase()+tab.slice(1)}</h2></div><div className="header-actions"><span className="role-pill">{role}</span><NotificationBell onOpen={()=>setTab('notifications')}/></div></header>{children}</section></div>}
+function Layout({tab,setTab,logout,children}:{tab:Tab;setTab:(t:Tab)=>void;logout:()=>void;children:any}){
+  const role=r();
+  const nav:{id:Tab;label:string;icon:string}[]=[
+    {id:'overview',label:'Overview',icon:'⌂'},
+    {id:'complaints',label:'Complaints',icon:'✓'},
+    {id:'events',label:'Events',icon:'◷'},
+    {id:'notices',label:'Notices',icon:'!'},
+    {id:'notifications',label:'Notifications',icon:'●'},
+    ...(role==='ADMIN'
+      ? [{id:'students' as Tab,label:'Students',icon:'♙'},{id:'service-requests' as Tab,label:'Service Requests',icon:'▣'}]
+      : [{id:'services' as Tab,label:'Student Services',icon:'▣'},{id:'profile' as Tab,label:'Profile',icon:'○'}])
+  ];
+  return <div className="layout"><aside><div className="brand">CS<span>MS</span></div><div className="portal-label"><span className="status-dot"/>{role==='ADMIN'?'ADMIN PORTAL':'STUDENT PORTAL'}</div><nav>{nav.map(item=><button key={item.id} className={'nav '+(tab===item.id?'active':'')} onClick={()=>setTab(item.id)}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav><div className="sidebar-bottom"><div className="mini-user"><div className="mini-avatar">{initials(localStorage.getItem('campus_email')||'U')}</div><div><b>{role==='ADMIN'?'Administrator':'Student'}</b><small>{localStorage.getItem('campus_email')}</small></div></div><button className="nav logout" onClick={logout}>↪ Sign out</button></div></aside><section className="content"><header><div><small>Campus Services</small><h2>{nav.find(item=>item.id===tab)?.label||'Campus Services'}</h2></div><div className="header-actions"><span className="role-pill">{role}</span><NotificationBell onOpen={()=>setTab('notifications')}/></div></header>{children}</section></div>
+}
 function NotificationBell({onOpen}:{onOpen:()=>void}){const [count,setCount]=useState(0);const load=()=>notifications.unreadCount().then(x=>setCount(x.data)).catch(()=>{});useEffect(()=>{load();const id=setInterval(load,30000);return()=>clearInterval(id)},[]);return <button className="secondary" onClick={onOpen}>🔔 {count>0&&<b>{count}</b>}</button>}
 function Intro({title,text}:{title:string;text:string}){return <div className="page-intro"><div><span className="eyebrow">Campus Services</span><h1>{title}</h1><p>{text}</p></div></div>}
 
@@ -31,4 +46,29 @@ function Notifications(){const [items,setItems]=useState<Note[]>([]);const [msg,
 function Profile(){const [s,setS]=useState<Student|null>(null);const [editing,setEditing]=useState(false);const load=()=>students.profile().then(x=>setS(x.data));useEffect(()=>{void load()},[]);if(!s)return <div className="empty">Loading profile…</div>;return <><Intro title="Profile" text="Keep your student information accurate."/><section className="panel profile"><div className="profile-head"><div className="avatar">{initials(s.fullName)}</div><div><span className="eyebrow">Student profile</span><h2>{s.fullName}</h2><p>{s.rollNumber} · {s.department||'Department not set'}</p></div></div>{editing?<form className="form-grid" onSubmit={async e=>{e.preventDefault();await students.update(s);setEditing(false);load()}}><label>Full name<input value={s.fullName} onChange={e=>setS({...s,fullName:e.target.value})}/></label><label>Department<input value={s.department||''} onChange={e=>setS({...s,department:e.target.value})}/></label><label>Year<input value={s.year||''} onChange={e=>setS({...s,year:e.target.value})}/></label><label>Phone<input value={s.phone||''} onChange={e=>setS({...s,phone:e.target.value})}/></label><button className="primary">Save profile</button></form>:<><dl><dt>Email</dt><dd>{s.user?.email||localStorage.getItem('campus_email')}</dd><dt>Roll number</dt><dd>{s.rollNumber}</dd><dt>Department</dt><dd>{s.department||'—'}</dd><dt>Year</dt><dd>{s.year||'—'}</dd><dt>Phone</dt><dd>{s.phone||'—'}</dd></dl><button className="primary" onClick={()=>setEditing(true)}>Edit profile</button></>}</section></>}
 function Students(){const [items,setItems]=useState<Student[]>([]);useEffect(()=>{students.all().then(x=>setItems(x.data))},[]);return <><Intro title="Students" text="Student directory for campus administration."/><section className="panel table"><div className="tr head"><span>Name</span><span>Roll number</span><span>Department</span><span>Year</span></div>{items.map(s=><div className="tr" key={s.id}><strong>{s.fullName}</strong><span>{s.rollNumber}</span><span>{s.department||'—'}</span><span>{s.year||'—'}</span></div>)}</section></>}
 
-export default function Phase2App(){const [logged,setLogged]=useState(!!localStorage.getItem('campus_token'));const [tab,setTab]=useState<Tab>('overview');const logout=()=>{localStorage.removeItem('campus_token');localStorage.removeItem('campus_role');localStorage.removeItem('campus_email');setLogged(false)};if(!logged)return <Auth done={()=>{setLogged(true);setTab('overview')}}/>;let page:any=tab==='overview'?<Overview go={setTab}/>:tab==='complaints'?<Complaints/>:tab==='events'?<Events/>:tab==='notices'?<Notices/>:tab==='notifications'?<Notifications/>:tab==='profile'?<Profile/>:<Students/>;return <Layout tab={tab} setTab={setTab} logout={logout}>{page}</Layout>}
+export default function Phase2App(){
+  const [logged,setLogged]=useState(!!localStorage.getItem('campus_token'));
+  const [tab,setTab]=useState<Tab>('overview');
+  const logout=()=>{
+    localStorage.removeItem('campus_token');
+    localStorage.removeItem('campus_role');
+    localStorage.removeItem('campus_email');
+    setLogged(false);
+    setTab('overview');
+  };
+  if(!logged)return <Auth done={()=>{setLogged(true);setTab('overview')}}/>;
+  let page:any;
+  switch(tab){
+    case 'overview': page=<Overview go={setTab}/>; break;
+    case 'complaints': page=<Complaints/>; break;
+    case 'events': page=<Events/>; break;
+    case 'notices': page=<Notices/>; break;
+    case 'notifications': page=<Notifications/>; break;
+    case 'profile': page=<Profile/>; break;
+    case 'students': page=<Students/>; break;
+    case 'services': page=<StudentServices/>; break;
+    case 'service-requests': page=<AdminServiceRequests/>; break;
+    default: page=<Overview go={setTab}/>;
+  }
+  return <Layout tab={tab} setTab={setTab} logout={logout}>{page}</Layout>;
+}
