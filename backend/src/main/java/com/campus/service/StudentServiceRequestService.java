@@ -80,15 +80,19 @@ public class StudentServiceRequestService {
         }
 
         ServiceRequestStatus previous = item.getStatus();
+        String previousRemarks = item.getAdminRemarks() == null ? "" : item.getAdminRemarks();
+        String nextRemarks = request.adminRemarks() == null ? "" : request.adminRemarks().trim();
         item.setStatus(next);
-        item.setAdminRemarks(request.adminRemarks() == null ? "" : request.adminRemarks().trim());
+        item.setAdminRemarks(nextRemarks);
         StudentServiceRequest saved = requests.save(item);
 
-        if (previous != next) {
-            String message = "Your " + item.getServiceType() + " request is now "
-                    + next.name().replace('_', ' ').toLowerCase(Locale.ROOT) + ".";
-            if (item.getAdminRemarks() != null && !item.getAdminRemarks().isBlank()) {
-                message += " Admin note: " + item.getAdminRemarks();
+        if (previous != next || !previousRemarks.equals(nextRemarks)) {
+            String message = previous != next
+                    ? "Your " + item.getServiceType() + " request is now "
+                        + next.name().replace('_', ' ').toLowerCase(Locale.ROOT) + "."
+                    : "The office added a note to your " + item.getServiceType() + " request.";
+            if (!nextRemarks.isBlank()) {
+                message += " Admin note: " + nextRemarks;
             }
             notifications.notifyUser(item.getUser(), "Service request updated", message, "SERVICE_REQUEST_UPDATE");
         }
