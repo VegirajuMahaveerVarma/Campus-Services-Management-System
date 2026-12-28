@@ -18,6 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -91,6 +92,14 @@ class StudentServiceRequestServiceTest {
 
     @Test
     void invalidStatusIsRejected() {
+        StudentServiceRequest item = StudentServiceRequest.builder()
+                .id(8L)
+                .user(User.builder().id(1L).email("student@example.com").role(Role.STUDENT).build())
+                .serviceType("Bonafide Certificate")
+                .status(ServiceRequestStatus.SUBMITTED)
+                .build();
+        when(requests.findById(8L)).thenReturn(Optional.of(item));
+
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.updateStatus(8L, new UpdateStatusRequest("INVALID", ""))
