@@ -114,7 +114,16 @@ Campus-Services-Management-System/
 
 ## Run locally
 
-### 1. Create the database
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/VegirajuMahaveerVarma/Campus-Services-Management-System.git
+cd Campus-Services-Management-System
+```
+
+Make sure MySQL Server is installed and running before starting the backend.
+
+### 2. Create the database
 
 From the repository root, run the SQL script:
 
@@ -124,7 +133,7 @@ mysql -u root -p < database/schema.sql
 
 The script creates the `campus_services` database and its tables. Alternatively, create an empty database with that name and let the local JPA setting update the schema.
 
-### 2. Start the backend
+### 3. Start the backend
 
 Open a terminal in `backend`. Set the database values in that same terminal session.
 
@@ -150,7 +159,7 @@ mvn spring-boot:run
 
 The backend runs at `http://localhost:8080`.
 
-### 3. Start the frontend
+### 4. Start the frontend
 
 Open a second terminal:
 
@@ -247,4 +256,6 @@ Before a production deployment:
 
 ## License
 
-No license has been added yet. Add a license before accepting external contributions or redistributing the project.
+This project is licensed under the **MIT License**. You may use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the conditions in the license.
+
+See the [LICENSE](LICENSE) file for the full license text.
