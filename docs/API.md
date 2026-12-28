@@ -22,7 +22,8 @@ Send the returned token as `Authorization: Bearer <token>`.
 | POST | `/service-requests` | Student | Submit a document/service request |
 | GET | `/service-requests/my` | Student | View your service-request history |
 | GET | `/events` | Authenticated | View events |
-| POST | `/events/{eventId}/registrations` | Authenticated | Register for an event |
+| POST | `/events/{eventId}/registrations` | Student | Register the signed-in student for an event |
+| GET | `/events/my-registrations` | Student | View your event registrations |
 | GET | `/notices` | Authenticated | View active notices |
 | GET | `/notifications` | Authenticated | View personal notifications |
 | GET | `/notifications/unread-count` | Authenticated | Get unread notification count |
