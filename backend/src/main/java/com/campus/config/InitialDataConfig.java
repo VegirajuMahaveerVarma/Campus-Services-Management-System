@@ -20,18 +20,13 @@ public class InitialDataConfig {
     @Bean
     CommandLineRunner seedInitialEvent(EventRepository events) {
         return args -> {
-            boolean exists = events.findAll().stream()
-                    .anyMatch(event -> "AI & Emerging Technologies Workshop".equalsIgnoreCase(event.getTitle()));
-
-            if (!exists) {
-                events.save(Event.builder()
-                        .title("AI & Emerging Technologies Workshop")
-                        .description("A hands-on technical session covering practical AI tools, emerging technologies and project ideas for students.")
-                        .eventDate(LocalDateTime.of(2026, 9, 20, 10, 0))
-                        .venue("Seminar Hall")
-                        .organizer("Technical Club")
-                        .build());
-            }
+            Event event = events.findByTitle("AI & Emerging Technologies Workshop")
+                    .orElseGet(() -> Event.builder().title("AI & Emerging Technologies Workshop").build());
+            event.setDescription("A hands-on technical session covering practical AI tools, emerging technologies and project ideas for students.");
+            event.setEventDate(LocalDateTime.of(2027, 2, 20, 10, 0));
+            event.setVenue("Seminar Hall");
+            event.setOrganizer("Technical Club");
+            events.save(event);
         };
     }
 
