@@ -74,3 +74,16 @@ CREATE TABLE IF NOT EXISTS student_service_requests (
  CONSTRAINT fk_service_request_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
  CHECK (status IN ('SUBMITTED','IN_REVIEW','APPROVED','REJECTED','COMPLETED'))
 );
+
+CREATE TABLE IF NOT EXISTS event_registrations (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ event_id BIGINT NOT NULL,
+ full_name VARCHAR(120) NOT NULL,
+ email VARCHAR(120) NOT NULL,
+ phone VARCHAR(20) NOT NULL,
+ roll_number VARCHAR(40) NOT NULL,
+ registered_at DATETIME NOT NULL,
+ CONSTRAINT fk_event_registration_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+ CONSTRAINT uk_event_registration_email UNIQUE (event_id, email),
+ CONSTRAINT uk_event_registration_roll UNIQUE (event_id, roll_number)
+);
