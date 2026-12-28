@@ -10,4 +10,5 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     boolean existsByEventIdAndRollNumber(Long eventId, String rollNumber);
     List<EventRegistration> findByEventIdOrderByRegisteredAtDesc(Long eventId);
     List<EventRegistration> findByEmailOrderByRegisteredAtDesc(String email);
+    void deleteByEventId(Long eventId);
 }
