@@ -5,11 +5,13 @@ import com.campus.repository.EventRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Configuration
+@Profile("!prod")
 public class EventSeeder {
     @Bean
     CommandLineRunner seedEvents(EventRepository events) {
