@@ -1,79 +1,129 @@
-# REST API
+# REST API reference
 
 Base URL: `http://localhost:8080/api`
+
+All endpoints require a valid JWT unless the access column says Public. Send the token in the request header:
+
+```http
+Authorization: Bearer <token>
+```
 
 ## Authentication
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Register a student |
-| POST | `/auth/login` | Public | Login and receive JWT |
+| POST | `/auth/register` | Public | Register a student account and profile |
+| POST | `/auth/login` | Public | Sign in and receive a JWT |
 
-Send the returned token as `Authorization: Bearer <token>`.
+Registration accepts `email`, `password`, `fullName`, `rollNumber`, and optional `department`, `year`, and `phone`. Passwords must be at least 8 characters. Email addresses and roll numbers are normalized before they are stored.
 
-## Student
+## Student endpoints
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/students/profile` | Student | View own profile |
-| PUT | `/students/profile` | Student | Update own profile |
-| POST | `/complaints` | Student | Create complaint |
+| GET | `/students/profile` | Student | View the signed-in student's profile |
+| PUT | `/students/profile` | Student | Update name, department, year, and phone |
+| POST | `/complaints` | Student | Submit a complaint |
 | GET | `/complaints/my` | Student | View own complaints |
 | POST | `/service-requests` | Student | Submit a document/service request |
-| GET | `/service-requests/my` | Student | View your service-request history |
-| GET | `/events` | Authenticated | View events |
-| POST | `/events/{eventId}/registrations` | Student | Register the signed-in student for an event |
-| GET | `/events/my-registrations` | Student | View your event registrations |
+| GET | `/service-requests/my` | Student | View own service-request history |
+| GET | `/events` | Authenticated | Browse campus events |
+| POST | `/events/{eventId}/registrations` | Student | Register for an upcoming event |
+| GET | `/events/my-registrations` | Student | View own event registrations |
 | GET | `/notices` | Authenticated | View active notices |
 | GET | `/notifications` | Authenticated | View personal notifications |
 | GET | `/notifications/unread-count` | Authenticated | Get unread notification count |
-| PUT | `/notifications/{id}/read` | Authenticated | Mark one notification as read |
-| PUT | `/notifications/read-all` | Authenticated | Mark all notifications as read |
+| PUT | `/notifications/{id}/read` | Authenticated | Mark one owned notification as read |
+| PUT | `/notifications/read-all` | Authenticated | Mark all owned notifications as read |
 
-### Student service request fields
+### Complaint request
 
-The student submits a `serviceType` and optional `details`. The backend associates the request with the authenticated student's account; the client cannot submit a request on behalf of another user.
+```json
+{
+  "title": "Wi-Fi is unavailable in the library",
+  "description": "The library network has been unavailable since this morning.",
+  "category": "IT"
+}
+```
 
-Supported request statuses are `SUBMITTED`, `IN_REVIEW`, `APPROVED`, `REJECTED`, and `COMPLETED`.
+Complaint statuses: `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`.
 
-### Event registration fields
+### Student service request
 
-Students provide:
+```json
+{
+  "serviceType": "Bonafide Certificate",
+  "details": "Required for a scholarship application."
+}
+```
 
-- Full name
-- Gmail address
-- Phone number
-- Roll number
+The backend associates the request with the authenticated account; a client cannot choose another student's identity.
 
-The backend prevents duplicate registration for the same event by Gmail address or roll number.
+Supported statuses: `SUBMITTED`, `IN_REVIEW`, `APPROVED`, `REJECTED`, `COMPLETED`. An administrator can add an optional note that is also included in the student's in-app update notification.
 
-## Admin
+### Event registration
+
+```json
+{
+  "phone": "9876543210"
+}
+```
+
+Only the phone number is submitted. The student's name, email, and roll number are derived by the backend from the authenticated student profile. Registration is rejected for past events and duplicate registrations for the same event.
+
+## Admin endpoints
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/students` | Admin | List students |
-| GET | `/complaints` | Admin | List all complaints |
+| GET | `/students` | Admin | List student profiles |
+| GET | `/complaints` | Admin | List complaints |
 | PUT | `/complaints/{id}/status` | Admin | Update complaint status |
-| GET | `/admin/service-requests` | Admin | Review all student service requests |
-| PUT | `/admin/service-requests/{id}/status` | Admin | Update request status and add an admin note |
-| GET | `/admin/analytics` | Admin | Get operational dashboard metrics |
-| POST | `/admin/events` | Admin | Create event |
-| PUT | `/admin/events/{id}` | Admin | Update event |
-| DELETE | `/admin/events/{id}` | Admin | Delete event |
-| GET | `/events/{eventId}/registrations` | Admin | View event registrations |
-| POST | `/admin/notices` | Admin | Publish notice |
-| PUT | `/admin/notices/{id}` | Admin | Update notice |
-| DELETE | `/admin/notices/{id}` | Admin | Delete notice |
+| GET | `/admin/service-requests` | Admin | Review all service requests |
+| PUT | `/admin/service-requests/{id}/status` | Admin | Update request status and add a note |
+| GET | `/admin/analytics` | Admin | View operational metrics |
+| POST | `/admin/events` | Admin | Create an event |
+| PUT | `/admin/events/{id}` | Admin | Update an existing event |
+| DELETE | `/admin/events/{id}` | Admin | Delete an event and its registrations |
+| GET | `/events/{eventId}/registrations` | Admin | View attendees for an event |
+| POST | `/admin/notices` | Admin | Publish a notice |
+| PUT | `/admin/notices/{id}` | Admin | Update an existing notice |
+| DELETE | `/admin/notices/{id}` | Admin | Delete a notice |
+
+Updates to event and notice IDs must refer to existing records. A missing ID returns 404 rather than creating a new record.
 
 ## Notifications
 
-Notifications are generated for relevant campus activity, including new complaints, complaint status changes, new student document requests, and service-request status changes. An optional admin note is included in the student's update notification. Each notification belongs to a user and can be independently marked as read.
+Notifications are created for new complaints, complaint status changes, new service requests, service-request updates, event registrations, and newly published events/notices. Notifications are private to the owning account.
 
-## Error handling
+## Validation and error responses
 
-The backend uses centralized exception handling so API failures return consistent HTTP responses instead of leaking implementation details.
+The API validates required values and field lengths. Typical responses:
 
-## API documentation
+| HTTP status | Meaning |
+|---|---|
+| 400 | Invalid request body or validation failure |
+| 401 | Missing, expired, or invalid authentication |
+| 403 | Authenticated user lacks the required role |
+| 404 | Requested record does not exist or is not owned by the caller |
+| 409 | Database uniqueness or integrity conflict |
+| 500 | Unexpected server error |
 
-Swagger UI is available at `/swagger-ui.html` when the backend is running.
-OpenAPI JSON is available at `/api-docs`.
+Error response shape:
+
+```json
+{
+  "timestamp": "2026-12-28T12:00:00Z",
+  "status": 400,
+  "message": "title: must not be blank",
+  "path": "/api/complaints"
+}
+```
+
+The response does not include internal exception details.
+
+## Interactive API documentation
+
+When the backend is running:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/api-docs`
