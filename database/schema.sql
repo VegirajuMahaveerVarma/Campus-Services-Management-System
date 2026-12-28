@@ -61,3 +61,16 @@ CREATE TABLE IF NOT EXISTS notifications (
  created_at DATETIME NOT NULL,
  CONSTRAINT fk_notification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS student_service_requests (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT NOT NULL,
+ service_type VARCHAR(120) NOT NULL,
+ details TEXT,
+ status VARCHAR(24) NOT NULL DEFAULT 'SUBMITTED',
+ admin_remarks TEXT,
+ created_at DATETIME NOT NULL,
+ updated_at DATETIME,
+ CONSTRAINT fk_service_request_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+ CHECK (status IN ('SUBMITTED','IN_REVIEW','APPROVED','REJECTED','COMPLETED'))
+);
