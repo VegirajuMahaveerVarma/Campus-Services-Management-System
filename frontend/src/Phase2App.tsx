@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { auth, students, complaints, events, notices, notifications, analytics } from './services/api';
-import type { AuthResponse, Student, Complaint, Event, Notice, Role } from './types';
+import type { AuthResponse, Student, Complaint, Event, EventRegistration, Notice, Role } from './types';
 import StudentServices from './components/StudentServices';
 import AdminServiceRequests from './components/AdminServiceRequests';
 
@@ -37,7 +37,155 @@ return <><Intro title="Your campus command center" text="Manage complaints, disc
 
 function Complaints(){const admin=r()==='ADMIN';const [items,setItems]=useState<Complaint[]>([]);const [q,setQ]=useState('');const [status,setStatus]=useState('ALL');const [form,setForm]=useState({title:'',description:'',category:''});const [msg,setMsg]=useState('');const load=()=>{const p=admin?complaints.all():complaints.mine();p.then(x=>setItems(x.data)).catch(()=>setMsg('Could not load complaints.'))};useEffect(()=>{void load()},[]);const filtered=items.filter(c=>(status==='ALL'||c.status===status)&&(c.title+' '+c.description+' '+(c.category||'')).toLowerCase().includes(q.toLowerCase()));const submit=async(e:FormEvent)=>{e.preventDefault();try{await complaints.create(form);setMsg('Complaint submitted.');setForm({title:'',description:'',category:''});load()}catch{setMsg('Could not submit complaint')}};return <><Intro title="Complaints" text={admin?'Review and resolve student requests.':'Submit an issue and track its progress.'}/>{msg&&<div className="success page-error">{msg}</div>}<div className="toolbar"><div className="search"><span>⌕</span><input placeholder="Search complaints…" value={q} onChange={e=>setQ(e.target.value)}/></div><div className="filter-group">{['ALL','OPEN','IN_PROGRESS','RESOLVED','CLOSED'].map(x=><button className={'filter '+(status===x?'active':'')} key={x} onClick={()=>setStatus(x)}>{pretty(x)}</button>)}</div></div>{!admin&&<form className="panel form-grid create-panel" onSubmit={submit}><div className="form-heading"><span className="eyebrow">New request</span><h3>Submit a complaint</h3></div><label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label><label className="full">Description<textarea required value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><button className="primary">Submit complaint</button></form>}<div className="list">{filtered.map(c=><article className="panel item" key={c.id}><div className="item-main"><div className="item-top"><span className="badge">{pretty(c.status)}</span><small>{date(c.createdAt)}</small></div><h3>{c.title}</h3><p>{c.description}</p><small className="meta">{c.category||'General'}{admin&&c.student?' · '+c.student.fullName+' · '+c.student.rollNumber:''}</small></div>{admin&&<select value={c.status} onChange={async e=>{await complaints.status(c.id,e.target.value);load()}}><option>OPEN</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select>}</article>)}{!filtered.length&&<div className="empty">No complaints found.</div>}</div></>}
 
-function Events(){const admin=r()==='ADMIN';const [items,setItems]=useState<Event[]>([]);const [editing,setEditing]=useState<number|null>(null);const [form,setForm]=useState<Event>({title:'',description:'',eventDate:'',venue:'',organizer:''});const load=()=>events.list().then(x=>setItems(x.data));useEffect(()=>{void load()},[]);const submit=async(e:FormEvent)=>{e.preventDefault();if(editing)await events.update(editing,form);else await events.create(form);setEditing(null);setForm({title:'',description:'',eventDate:'',venue:'',organizer:''});load()};return <><Intro title="Events" text="Discover upcoming campus activities and programs."/>{admin&&<form className="panel form-grid create-panel" onSubmit={submit}><div className="form-heading"><span className="eyebrow">Event management</span><h3>{editing?'Edit event':'Create an event'}</h3></div><label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Date<input required type="datetime-local" value={form.eventDate} onChange={e=>setForm({...form,eventDate:e.target.value})}/></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})}/></label><label>Organizer<input value={form.organizer} onChange={e=>setForm({...form,organizer:e.target.value})}/></label><label className="full">Description<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setEditing(null);setForm({title:'',description:'',eventDate:'',venue:'',organizer:''})}}>Clear</button><button className="primary">{editing?'Save changes':'Create event'}</button></div></form>}<div className="cards">{items.map(x=><article className="panel card" key={x.id}><div className="event-date"><b>{new Date(x.eventDate).getDate()}</b><span>{new Date(x.eventDate).toLocaleDateString([], {month:'short'}).toUpperCase()}</span></div><div className="card-body"><span className="eyebrow">{x.organizer||'Campus'}</span><h3>{x.title}</h3><p>{x.description||'No description.'}</p><div className="card-meta"><span>◷ {date(x.eventDate)}</span><span>⌖ {x.venue||'Venue TBA'}</span></div>{admin&&<div className="form-actions"><button className="secondary" onClick={()=>{setEditing(x.id!);setForm(x)}}>Edit</button><button className="danger" onClick={async()=>{if(confirm('Delete this event?')){await events.remove(x.id!);load()}}}>Delete</button></div>}</div></article>)}</div></>}
+function Events(){
+  const admin=r()==='ADMIN';
+  const [items,setItems]=useState<Event[]>([]);
+  const [editing,setEditing]=useState<number|null>(null);
+  const [form,setForm]=useState<Event>({title:'',description:'',eventDate:'',venue:'',organizer:''});
+  const [registeredIds,setRegisteredIds]=useState<Set<number>>(new Set());
+  const [studentPhone,setStudentPhone]=useState('');
+  const [selectedEvent,setSelectedEvent]=useState<Event|null>(null);
+  const [phone,setPhone]=useState('');
+  const [registrationBusy,setRegistrationBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  const [error,setError]=useState('');
+  const [expandedEventId,setExpandedEventId]=useState<number|null>(null);
+  const [registrations,setRegistrations]=useState<Record<number,EventRegistration[]>>({});
+  const [registrationLoadingId,setRegistrationLoadingId]=useState<number|null>(null);
+
+  const load=async()=>{
+    try{
+      const response=await events.list();
+      setItems(response.data);
+      setError('');
+    }catch{
+      setError('Events could not be loaded. Please refresh the page.');
+    }
+  };
+
+  useEffect(()=>{
+    void load();
+    if(!admin){
+      students.profile().then(response=>setStudentPhone(response.data.phone||'')).catch(()=>setStudentPhone(''));
+      events.myRegistrations().then(response=>{
+        setRegisteredIds(new Set<number>(response.data.map((item:EventRegistration)=>item.eventId)));
+      }).catch(()=>setError('Your event registrations could not be loaded.'));
+    }
+  },[]);
+
+  const clearForm=()=>{setEditing(null);setForm({title:'',description:'',eventDate:'',venue:'',organizer:''})};
+
+  const submit=async(e:FormEvent)=>{
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    try{
+      if(editing)await events.update(editing,form);
+      else await events.create(form);
+      setMessage(editing?'Event updated successfully.':'Event created successfully.');
+      clearForm();
+      await load();
+    }catch(err:any){
+      setError(err.response?.data?.message||'The event could not be saved.');
+    }
+  };
+
+  const openRegistration=(event:Event)=>{
+    setSelectedEvent(event);
+    setPhone(studentPhone);
+    setError('');
+    setMessage('');
+  };
+
+  const submitRegistration=async(e:FormEvent)=>{
+    e.preventDefault();
+    if(!selectedEvent?.id)return;
+    setRegistrationBusy(true);
+    setError('');
+    try{
+      await events.register(selectedEvent.id,{phone});
+      setRegisteredIds(current=>new Set(current).add(selectedEvent.id!));
+      setMessage(`Your registration for ${selectedEvent.title} is confirmed.`);
+      setSelectedEvent(null);
+    }catch(err:any){
+      setError(err.response?.data?.message||'Registration failed. Please try again.');
+    }finally{
+      setRegistrationBusy(false);
+    }
+  };
+
+  const toggleRegistrations=async(eventId:number)=>{
+    if(expandedEventId===eventId){
+      setExpandedEventId(null);
+      return;
+    }
+    setExpandedEventId(eventId);
+    if(registrations[eventId])return;
+    setRegistrationLoadingId(eventId);
+    try{
+      const response=await events.registrations(eventId);
+      setRegistrations(current=>({...current,[eventId]:response.data}));
+    }catch(err:any){
+      setError(err.response?.data?.message||'Could not load event registrations.');
+    }finally{
+      setRegistrationLoadingId(null);
+    }
+  };
+
+  const dateLabel=(value:string)=>new Date(value).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'});
+  return <>
+    <Intro title="Events" text={admin?'Create campus events and manage student registrations.':'Discover upcoming campus activities and reserve your place.'}/>
+    {error&&<div className="error page-error" role="alert">{error}</div>}
+    {message&&<div className="success page-error" role="status">{message}</div>}
+    {admin&&<form className="panel form-grid create-panel" onSubmit={submit}>
+      <div className="form-heading"><span className="eyebrow">Event management</span><h3>{editing?'Edit event':'Create an event'}</h3></div>
+      <label>Title<input required maxLength={255} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
+      <label>Date<input required type="datetime-local" value={form.eventDate} onChange={e=>setForm({...form,eventDate:e.target.value})}/></label>
+      <label>Venue<input value={form.venue||''} onChange={e=>setForm({...form,venue:e.target.value})}/></label>
+      <label>Organizer<input value={form.organizer||''} onChange={e=>setForm({...form,organizer:e.target.value})}/></label>
+      <label className="full">Description<textarea value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+      <div className="form-actions">
+        <button type="button" className="secondary" onClick={clearForm}>Clear</button>
+        <button className="primary">{editing?'Save changes':'Create event'}</button>
+      </div>
+    </form>}
+    {items.length===0?<div className="empty">{error?'Events are unavailable right now.':'No events have been published yet.'}</div>:<div className="event-list">
+      {items.map(event=><article className="panel event-card" key={event.id}>
+        <div className="event-date"><b>{event.eventDate?new Date(event.eventDate).getDate():'—'}</b><span>{event.eventDate?new Date(event.eventDate).toLocaleDateString([], {month:'short'}).toUpperCase():'TBA'}</span></div>
+        <div className="event-card-body">
+          <div className="event-card-heading"><span className="eyebrow">{event.organizer||'Campus'}</span>{event.eventDate&&new Date(event.eventDate)<new Date()&&<span className="badge">Past event</span>}</div>
+          <h3>{event.title}</h3>
+          <p>{event.description||'No description provided.'}</p>
+          <div className="card-meta"><span>◷ {date(event.eventDate)}</span><span>⌖ {event.venue||'Venue TBA'}</span></div>
+          {admin?<div className="event-admin-actions">
+            <button className="secondary" type="button" onClick={()=>{setEditing(event.id!);setForm({...event,eventDate:event.eventDate?.slice(0,16)||''});window.scrollTo({top:0,behavior:'smooth'})}}>Edit</button>
+            <button className="secondary" type="button" onClick={()=>void toggleRegistrations(event.id!)}> {expandedEventId===event.id?'Hide registrations':'View registrations'} </button>
+            <button className="danger" type="button" onClick={async()=>{if(window.confirm('Delete this event?')){try{await events.remove(event.id!);setMessage('Event deleted.');await load()}catch(err:any){setError(err.response?.data?.message||'Could not delete event.')}}}}>Delete</button>
+          </div>:<div className="event-student-actions">
+            {registeredIds.has(event.id!)?<span className="success registration-confirmed">✓ Registered</span>:new Date(event.eventDate)<new Date()?<span className="meta">Registration closed</span>:<button className="primary" type="button" onClick={()=>openRegistration(event)}>Register for event</button>}
+          </div>}
+          {admin&&expandedEventId===event.id&&<section className="registrations-panel">
+            <div className="section-heading"><div><span className="eyebrow">Attendees</span><h4>Registrations ({registrations[event.id!]?.length??0})</h4></div></div>
+            {registrationLoadingId===event.id?<div className="empty small">Loading registrations…</div>:!registrations[event.id!]?.length?<div className="empty small">No students have registered for this event yet.</div>:<div className="table">
+              <div className="tr registration-row head"><span>Student</span><span>Roll number</span><span>Email</span><span>Phone</span></div>
+              {registrations[event.id!].map(reg=><div className="tr registration-row" key={reg.id}><strong>{reg.fullName}</strong><span>{reg.rollNumber}</span><span>{reg.email}</span><span>{reg.phone}</span></div>)}
+            </div>}
+          </section>}
+        </div>
+      </article>)}
+    </div>}
+    {selectedEvent&&<div className="modal-overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setSelectedEvent(null)}}>
+      <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="event-registration-title">
+        <div className="modal-header"><div><span className="eyebrow">Event registration</span><h2 id="event-registration-title">{selectedEvent.title}</h2><p>Your name, email, and roll number will be taken from your student account.</p></div><button className="modal-close" type="button" aria-label="Close" onClick={()=>setSelectedEvent(null)}>×</button></div>
+        <div className="registration-identity"><b>{localStorage.getItem('campus_email')}</b><span>Student account</span></div>
+        <form className="form-grid" onSubmit={submitRegistration}>
+          <label className="full">Contact phone number<input required pattern="[0-9+() -]{7,20}" title="Enter a valid phone number" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="e.g. 9876543210"/></label>
+          <div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedEvent(null)}>Cancel</button><button className="primary" disabled={registrationBusy}>{registrationBusy?'Registering…':'Confirm registration'}</button></div>
+        </form>
+      </section>
+    </div>}
+  </>;
+}
 
 function Notices(){const admin=r()==='ADMIN';const [items,setItems]=useState<Notice[]>([]);const [editing,setEditing]=useState<number|null>(null);const [form,setForm]=useState<Notice>({title:'',content:'',category:''});const load=()=>notices.list().then(x=>setItems(x.data));useEffect(()=>{void load()},[]);const submit=async(e:FormEvent)=>{e.preventDefault();if(editing)await notices.update(editing,form);else await notices.create(form);setEditing(null);setForm({title:'',content:'',category:''});load()};return <><Intro title="Notices" text="Official announcements and important campus updates."/>{admin&&<form className="panel form-grid create-panel" onSubmit={submit}><div className="form-heading"><span className="eyebrow">Communication</span><h3>{editing?'Edit notice':'Publish a notice'}</h3></div><label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label><label className="full">Content<textarea required value={form.content} onChange={e=>setForm({...form,content:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setEditing(null);setForm({title:'',content:'',category:''})}}>Clear</button><button className="primary">{editing?'Save changes':'Publish notice'}</button></div></form>}<div className="list">{items.map(x=><article className="panel item notice-item" key={x.id}><div className="notice-mark">!</div><div className="item-main"><div className="item-top"><span className="badge">{x.category||'NOTICE'}</span><small>{date(x.publishedAt)}</small></div><h3>{x.title}</h3><p>{x.content}</p></div>{admin&&<div className="form-actions"><button className="secondary" onClick={()=>{setEditing(x.id!);setForm(x)}}>Edit</button><button className="danger" onClick={async()=>{if(confirm('Delete this notice?')){await notices.remove(x.id!);load()}}}>Delete</button></div>}</article>)}</div></>}
 
