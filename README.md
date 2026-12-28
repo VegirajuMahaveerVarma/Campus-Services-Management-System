@@ -1,6 +1,6 @@
 # Campus Services Management System
 
-A full-stack campus services platform for students and administrators to manage student profiles, complaints, events, and notices.
+A full-stack campus services platform for students and administrators to manage student profiles, complaints, document requests, events, and notices.
 
 ## Features
 
@@ -11,6 +11,7 @@ A full-stack campus services platform for students and administrators to manage 
 - Student profile management
 - Complaint/ticket creation and status tracking
 - Admin complaint processing
+- Student document/service requests with admin review, status updates, and notifications
 - Event management
 - Notice management
 - Search/filter in frontend dashboards
@@ -18,6 +19,7 @@ A full-stack campus services platform for students and administrators to manage 
 - MySQL database
 - Centralized API error handling
 - Swagger/OpenAPI documentation
+- Notifications for complaint and service-request updates
 - JUnit + Mockito unit tests
 - Responsive React + TypeScript UI
 
@@ -133,7 +135,7 @@ Campus-Services-Management-System/
 
 ## Testing
 
-Backend unit tests are included for authentication and complaint business logic:
+Backend unit tests cover authentication, complaint handling, and student service-request workflows:
 
 ```bash
 cd backend
