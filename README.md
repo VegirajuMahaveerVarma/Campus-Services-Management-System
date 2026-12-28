@@ -1,149 +1,217 @@
 # Campus Services Management System
 
-A full-stack campus services platform for students and administrators to manage student profiles, complaints, events, and notices.
+A full-stack web application that brings common student-facing campus services into one portal. Students can raise and track complaints, request college documents, register for campus events, view notices, and receive in-app notifications. Administrators can manage campus content and review service activity.
 
 ## Features
 
-- Student registration/login
-- Admin login with configurable seeded account
-- JWT authentication
-- Role-based access control (`STUDENT` / `ADMIN`)
-- Student profile management
-- Complaint/ticket creation and status tracking
-- Admin complaint processing
-- Event management
-- Notice management
-- Search/filter in frontend dashboards
-- REST API
-- MySQL database
-- Centralized API error handling
-- Swagger/OpenAPI documentation
-- JUnit + Mockito unit tests
-- Responsive React + TypeScript UI
+### Student portal
+- Register and sign in with a student account.
+- View and update a student profile.
+- Submit complaints and track their status.
+- Request common documents and follow the request lifecycle.
+- Browse upcoming and past campus events, register for eligible events, and see registration status.
+- Read active notices and personal notifications.
 
-## Stack
+### Admin portal
+- View student and complaint information.
+- Change complaint status.
+- Review document/service requests, update their status, and leave a note for the student.
+- Create, edit, and delete events.
+- View attendee lists for each event.
+- Publish, edit, and delete notices.
+- View operational analytics, including complaint counts and resolution rate.
 
-- Java 21
-- Spring Boot 3.5
-- Spring Security
-- Spring Data JPA
-- MySQL 8+
-- JWT (JJWT)
-- React + TypeScript + Vite
-- Axios
-- OpenAPI / Swagger UI
-- JUnit 5 + Mockito
-- Git + GitHub
+### Platform
+- JWT authentication and role-based access control.
+- BCrypt password hashing.
+- MySQL persistence with JPA.
+- Centralized API validation and error responses.
+- Swagger / OpenAPI documentation.
+- Responsive React + TypeScript frontend.
+- Backend unit tests with JUnit 5 and Mockito.
+- GitHub Actions checks for backend tests and frontend production build.
 
-## Run locally
+## Technology stack
 
-### 1. Database
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, Axios |
+| Backend | Java 21, Spring Boot 3.5, Spring Security |
+| Persistence | Spring Data JPA, MySQL 8+ |
+| Authentication | JWT (JJWT), BCrypt |
+| API documentation | Springdoc OpenAPI / Swagger UI |
+| Testing | JUnit 5, Mockito |
+| CI | GitHub Actions |
 
-Create the database and tables:
-
-```bash
-mysql -u root -p < database/schema.sql
-```
-
-Or let JPA create/update tables after creating the `campus_services` database.
-
-### 2. Backend
-
-Requirements: Java 21 and Maven.
-
-```bash
-cd backend
-mvn clean test
-mvn spring-boot:run
-```
-
-Backend: `http://localhost:8080`
-
-Swagger: `http://localhost:8080/swagger-ui.html`
-
-OpenAPI: `http://localhost:8080/api-docs`
-
-### 3. Frontend
-
-Requirements: Node.js 20+.
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend: `http://localhost:5173`
-
-If the API is hosted elsewhere, set `VITE_API_URL`, for example:
-
-```text
-VITE_API_URL=http://localhost:8080/api
-```
-
-## Admin account for local development
-
-The backend seeds an admin account on first startup. Defaults are:
-
-```text
-Email: admin@campus.local
-Password: Admin@12345
-```
-
-**Change these values for any shared or production environment** using:
-
-```text
-APP_ADMIN_EMAIL
-APP_ADMIN_PASSWORD
-JWT_SECRET
-DB_URL
-DB_USERNAME
-DB_PASSWORD
-```
-
-The JWT secret must be at least 32 characters.
-
-## API
-
-See [`docs/API.md`](docs/API.md) for endpoint details and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the architecture.
-
-## Project structure
+## How the application is structured
 
 ```text
 Campus-Services-Management-System/
 ├── backend/
 │   ├── src/main/java/com/campus/
-│   │   ├── config/
-│   │   ├── controller/
-│   │   ├── dto/
-│   │   ├── entity/
-│   │   ├── exception/
-│   │   ├── repository/
-│   │   ├── security/
-│   │   └── service/
-│   ├── src/test/
-│   └── pom.xml
+│   │   ├── config/       # Local seed data and application setup
+│   │   ├── controller/   # REST endpoints
+│   │   ├── dto/          # API request/response models
+│   │   ├── entity/       # JPA entities
+│   │   ├── exception/    # Consistent API error handling
+│   │   ├── repository/   # Spring Data repositories
+│   │   ├── security/    # JWT and Spring Security
+│   │   └── service/     # Business rules
+│   └── src/test/         # JUnit + Mockito tests
 ├── frontend/
-│   ├── src/
-│   ├── package.json
-│   └── vite.config.ts
-├── database/schema.sql
+│   └── src/
+│       ├── components/   # Student/admin service-request screens
+│       ├── services/     # API client
+│       ├── Phase2App.tsx # Portal screens and navigation
+│       └── styles.css    # Application design system
+├── database/
+│   └── schema.sql
 └── docs/
+    ├── API.md
+    ├── ARCHITECTURE.md
+    └── TESTING.md
 ```
 
-## Testing
+## Requirements
 
-Backend unit tests are included for authentication and complaint business logic:
+- Java 21
+- Maven 3.9+
+- Node.js 20+
+- MySQL 8+
+
+## Run locally
+
+### 1. Create the database
+
+From the repository root, run the SQL script:
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+The script creates the `campus_services` database and its tables. Alternatively, create an empty database with that name and let the local JPA setting update the schema.
+
+### 2. Start the backend
+
+Open a terminal in `backend`. Set the database values in that same terminal session.
+
+**Windows Command Prompt:**
+
+```cmd
+set DB_URL=jdbc:mysql://localhost:3306/campus_services
+set DB_USERNAME=root
+set DB_PASSWORD=YOUR_MYSQL_PASSWORD
+mvn clean test
+mvn spring-boot:run
+```
+
+**PowerShell:**
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3306/campus_services"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "YOUR_MYSQL_PASSWORD"
+mvn clean test
+mvn spring-boot:run
+```
+
+The backend runs at `http://localhost:8080`.
+
+### 3. Start the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+The frontend runs at `http://localhost:5173`.
+
+When the API is hosted at a different address, set `VITE_API_URL` before building, for example:
+
+```text
+VITE_API_URL=https://api.example.com/api
+```
+
+For Vite, place that variable in `frontend/.env.local` or provide it in the build environment.
+
+## Local admin account
+
+For local development, the backend seeds this administrator account on first startup:
+
+```text
+Email:    admin@campus.local
+Password: Admin@12345
+```
+
+Override the values with `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD`. The seeder does not overwrite an account that already exists, so changing the environment variables after the first seed does not reset the existing password.
+
+The demo admin seeder and demo event fixtures are disabled when `SPRING_PROFILES_ACTIVE=prod`. Do not use the demo credentials outside local development.
+
+## Tests and quality checks
+
+Run the backend test suite:
 
 ```bash
 cd backend
-mvn test
+mvn clean test
 ```
 
-## Security notes
+Run the frontend production build:
 
-- Passwords are stored using BCrypt hashes.
-- JWTs are used for stateless API authentication.
-- Admin endpoints are protected by Spring Security roles.
-- Do not commit production secrets.
-- Use HTTPS and secure secret storage in production.
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+The GitHub Actions workflow runs both checks for pull requests into `main` and pushes to `main` or `feature/**` branches. See [docs/TESTING.md](docs/TESTING.md) for manual end-to-end verification steps.
+
+## API documentation
+
+While the backend is running:
+
+- Swagger UI: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- OpenAPI JSON: [http://localhost:8080/api-docs](http://localhost:8080/api-docs)
+
+See [docs/API.md](docs/API.md) for the endpoint reference and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
+
+## Configuration and production notes
+
+The application reads these environment variables:
+
+| Variable | Purpose | Local default |
+|---|---|---|
+| `DB_URL` | JDBC connection URL | `jdbc:mysql://localhost:3306/campus_services` |
+| `DB_USERNAME` | Database username | `root` |
+| `DB_PASSWORD` | Database password | Empty |
+| `JWT_SECRET` | JWT signing secret, 32+ characters | Development-only fallback |
+| `JWT_EXPIRATION_MS` | Token lifetime in milliseconds | `86400000` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated exact frontend origins | `http://localhost:5173` |
+| `SERVER_PORT` | Backend port | `8080` |
+| `JPA_DDL_AUTO` | Hibernate schema mode | `update` |
+| `APP_ADMIN_EMAIL` | Local seeded admin email | `admin@campus.local` |
+| `APP_ADMIN_PASSWORD` | Local seeded admin password | `Admin@12345` |
+
+Before a production deployment:
+
+1. Set `SPRING_PROFILES_ACTIVE=prod`.
+2. Supply a unique `JWT_SECRET` of at least 32 characters.
+3. Configure database credentials and exact allowed CORS origins.
+4. Use managed schema migrations and set `JPA_DDL_AUTO=validate`; do not use automatic schema updates in production.
+5. Provision the first administrator through a controlled, secure process. The demo seeder is intentionally disabled in the production profile.
+6. Terminate TLS at the hosting platform and use HTTPS.
+
+## Scope and known boundaries
+
+- Document requests are tracked through an administrative status workflow. The application does not issue official certificates or integrate with a college ERP/office system.
+- Notifications are in-app notifications; email and SMS delivery are not implemented.
+- The project is configured for local development. A public production deployment, managed database, and production migration pipeline have not been configured.
+- The repository includes unit tests and CI builds. The manual end-to-end checklist still needs to be run against the developer's local MySQL instance before presenting the application as fully verified.
+
+## License
+
+No license has been added yet. Add a license before accepting external contributions or redistributing the project.

@@ -1,6 +1,59 @@
 package com.campus.controller;
-import com.campus.entity.*; import com.campus.service.CampusService; import jakarta.validation.Valid; import org.springframework.web.bind.annotation.*; import java.util.*;
-@RestController @RequestMapping("/api") public class CampusController { private final CampusService s; public CampusController(CampusService s){this.s=s;}
-@GetMapping("/events") public List<Event> events(){return s.events();} @PostMapping("/admin/events") public Event createEvent(@Valid @RequestBody Event e){return s.saveEvent(e);} @PutMapping("/admin/events/{id}") public Event updateEvent(@PathVariable Long id,@RequestBody Event e){e.setId(id);return s.saveEvent(e);} @DeleteMapping("/admin/events/{id}") public void deleteEvent(@PathVariable Long id){s.deleteEvent(id);}
-@GetMapping("/notices") public List<Notice> notices(){return s.notices();} @PostMapping("/admin/notices") public Notice createNotice(@Valid @RequestBody Notice n){return s.saveNotice(n);} @PutMapping("/admin/notices/{id}") public Notice updateNotice(@PathVariable Long id,@RequestBody Notice n){n.setId(id);return s.saveNotice(n);} @DeleteMapping("/admin/notices/{id}") public void deleteNotice(@PathVariable Long id){s.deleteNotice(id);}
+
+import com.campus.entity.Event;
+import com.campus.entity.Notice;
+import com.campus.service.CampusService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class CampusController {
+    private final CampusService service;
+
+    public CampusController(CampusService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/events")
+    public List<Event> events() {
+        return service.events();
+    }
+
+    @PostMapping("/admin/events")
+    public Event createEvent(@Valid @RequestBody Event event) {
+        return service.createEvent(event);
+    }
+
+    @PutMapping("/admin/events/{id}")
+    public Event updateEvent(@PathVariable Long id, @Valid @RequestBody Event event) {
+        return service.updateEvent(id, event);
+    }
+
+    @DeleteMapping("/admin/events/{id}")
+    public void deleteEvent(@PathVariable Long id) {
+        service.deleteEvent(id);
+    }
+
+    @GetMapping("/notices")
+    public List<Notice> notices() {
+        return service.notices();
+    }
+
+    @PostMapping("/admin/notices")
+    public Notice createNotice(@Valid @RequestBody Notice notice) {
+        return service.createNotice(notice);
+    }
+
+    @PutMapping("/admin/notices/{id}")
+    public Notice updateNotice(@PathVariable Long id, @Valid @RequestBody Notice notice) {
+        return service.updateNotice(id, notice);
+    }
+
+    @DeleteMapping("/admin/notices/{id}")
+    public void deleteNotice(@PathVariable Long id) {
+        service.deleteNotice(id);
+    }
 }
