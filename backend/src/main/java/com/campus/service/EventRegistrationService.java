@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
+import java.time.LocalDateTime;
 
 @Service
 public class EventRegistrationService {
@@ -38,6 +39,9 @@ public class EventRegistrationService {
     public Response register(Long eventId, String email, CreateRequest request) {
         Event event = events.findById(eventId)
                 .orElseThrow(() -> new NoSuchElementException("Event not found"));
+        if (event.getEventDate() == null || !event.getEventDate().isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Registration is closed for this event");
+        }
         Student student = students.findByUserEmail(email)
                 .orElseThrow(() -> new NoSuchElementException("Student profile not found"));
 
