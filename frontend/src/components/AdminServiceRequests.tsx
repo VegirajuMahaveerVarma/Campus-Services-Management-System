@@ -27,7 +27,7 @@ export default function AdminServiceRequests() {
       setDrafts(Object.fromEntries(response.data.map((item: ServiceRequest) => [
         item.id,
         { status: item.status, adminRemarks: item.adminRemarks || '' },
-      ])));
+      ])) as Record<number, Draft>);
       setError('');
     } catch {
       setError('Service requests could not be loaded. Check your admin session and try again.');
